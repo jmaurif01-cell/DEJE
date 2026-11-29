@@ -293,6 +293,20 @@ static CARD_BYTES: [AtomicU64; 2] = [const { AtomicU64::new(0) }; 2];
 /// queue also keeps room for the targets (`resource::targets_room_kept`),
 /// a copy is made up to 97 hundredths of the budget (its room was kept),
 /// and the room of a copy turned down is given up ([`CARD_REFUSED`]).
+/// With `VICTORY_BUFFER_PRIORITY=1`, keep title buffers prioritized in VRAM
+/// even under memory pressure from textures or Frame Generation.
+pub(crate) fn buffer_priority_on() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| std::env::var("VICTORY_BUFFER_PRIORITY").ok().is_some_and(|v| v == "1"))
+}
+
+/// With `VICTORY_ZERO_COPY_BUFFERS=1`, bypass intermediate staging copies for large
+/// title memory buffers, mapping them directly.
+pub(crate) fn zero_copy_buffers_on() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| std::env::var("VICTORY_ZERO_COPY_BUFFERS").ok().is_some_and(|v| v == "1"))
+}
+
 fn card_room_kept_on() -> bool {
     static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     *ON.get_or_init(|| std::env::var_os("VICTORY_CARD_ROOM_FOR_BUFFERS").is_none_or(|v| v != "0"))
@@ -433,7 +447,13 @@ fn card_room_for(size: u64) -> Option<ID3D12Resource> {
     // shrinks by the copies' bytes, at most `card_limits`' second number.
     // (With `card_room_kept_on` the texture queue kept this copy's room
     // free, and the copy may go up to the queue's own line.)
-    let hundredths = if card_room_kept_on() { 97 } else { 80 };
+    let hundredths = if buffer_priority_on() {
+        99
+    } else if card_room_kept_on() {
+        97
+    } else {
+        80
+    };
     if let Some([budget, used, ..]) = host.video_memory()
         && used + size > budget / 100 * hundredths
     {
@@ -2166,6 +2186,13 @@ fn wc_no_back() -> bool {
     *ON.get_or_init(|| std::env::var_os("VICTORY_WC_NO_BACK").is_some_and(|v| v == "1"))
 }
 
+/// With `VICTORY_LAZY_BUFFERS=1`, skip read-back and RAM mirroring for large
+/// GPU-written buffers (>= 1 MiB) that the CPU does not read back.
+fn lazy_buffers_on() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| std::env::var("VICTORY_LAZY_BUFFERS").ok().is_some_and(|v| v == "1"))
+}
+
 /// The smallest copy whose shader writes [`wc_no_back`] leaves on the card,
 /// in bytes (`VICTORY_WC_NO_BACK_MIN_KB`, 0 unset: all). With every copy
 /// left, the 4070 SUPER's cutscenes went near black (run xd-wcnoback,
@@ -3230,7 +3257,7 @@ impl Shadow {
         // (`VICTORY_WC_NO_BACK`, and always for `VICTORY_WC_BAR`'s copies,
         // which the CPU would read through the bus): what shaders write stays
         // on the card.
-        if (self.card.is_some() && wc_no_back() && self.len >= wc_no_back_min() || self.mapped && !self.window)
+        if (self.card.is_some() && (wc_no_back() || (lazy_buffers_on() && self.len >= 1024 * 1024)) && self.len >= wc_no_back_min() || self.mapped && !self.window)
             && self.write_combined()
         {
             self.written.store(true, Ordering::Relaxed);

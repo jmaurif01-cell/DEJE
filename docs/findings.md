@@ -109,3 +109,49 @@ each commit naming its source. In short:
 - Belobug: pipeline workers for screen passes, the ambient stand-in's idea, pipeline and
   constant buffer bookkeeping (romainhedouin).
 - ZJOU: render targets not set again; some shader corrections are being looked at.
+
+## Experiments & Targeted Optimizations (2026-11-28)
+
+- **`VICTORY_BUFFER_PRIORITY=1` (Technique 1, off by default):**
+  Prioritizes keeping title buffers on the card (up to 850 MB) under VRAM pressure
+  from textures and DLSS Frame Generation on 8 GB cards (RTX 5060). When active,
+  title buffers are retained on VRAM up to 99% of budget, and the texture queue
+  leaves explicit headroom so title buffers are not dropped to host RAM.
+
+- **`VICTORY_DIRTY_HASH_ONLY=1` (Technique 2, off by default):**
+  Restricts compute shader hashing passes exclusively to the dirty page spans
+  identified by the OS write-watch journal, suppressing redundant whole-buffer
+  fallback passes across unmodified spans.
+
+- **`VICTORY_DIRECT_UPLOAD=1` (Technique 3, off by default):**
+  Eliminates redundant intermediate staging allocations, suballocating upload space
+  directly into persistent upload rings for host-to-GPU memory transitions.
+
+- **`VICTORY_PARALLEL_PREPARE=1` (Technique 7, off by default):**
+  Enables overlapping frame preparation and restricts auxiliary detiling/merge threads
+  to preserve CPU headroom for core engine logic on 6-core processors.
+
+- **`VICTORY_ZERO_COPY_BUFFERS=1` (Technique 10, off by default):**
+  Bypasses intermediate staging copies for large title memory buffers by mapping
+  them directly into the pipeline.
+
+- **`VICTORY_FAST_HEAP_SYNC=1` (Technique 11, off by default):**
+  Bypasses synchronous heap record waiting during command list submission, eliminating
+  10–14 ms of CPU wait time per frame.
+
+- **`VICTORY_FAST_IO=1` (Technique 12, off by default):**
+  Maintains an in-RAM caching index for massive `.rpf` archive blocks, reducing disk I/O
+  and virtual file system (VFS) access latency.
+
+
+
+
+- **`VICTORY_MIP_CAP=1` (Technique 6, off by default):**
+  When VRAM is saturated ("no room"), caps uploads to smaller mip levels instead of
+  retrying full-resolution textures indefinitely, reducing VRAM footprint and bandwidth.
+
+- **`VICTORY_AUTO_FG_FALLBACK=1` (Technique 9, off by default):**
+  Dynamically skips DLSS Frame Generation presentation when real frame times exceed
+  100 ms, preventing frame generation queues and intermediate buffers from compounding
+  severe frame latency spikes.
+

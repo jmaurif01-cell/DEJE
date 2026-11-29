@@ -1827,7 +1827,12 @@ pub(crate) fn room(memory: Option<[u64; 4]>) -> bool {
         // world makes in its first frame ([`targets_room_kept`]) counts as
         // used.
         Some([budget, used, ..]) => {
-            used.saturating_sub(crate::pool::texture_room()) + crate::shadow::card_room_kept() + targets_room_kept()
+            let buffer_reserve = if crate::shadow::buffer_priority_on() {
+                crate::shadow::card_room_kept().max(850 << 20)
+            } else {
+                crate::shadow::card_room_kept()
+            };
+            used.saturating_sub(crate::pool::texture_room()) + buffer_reserve + targets_room_kept()
                 < room_line(budget)
         }
         None => filled < WITHOUT_BUDGET,
@@ -1970,6 +1975,13 @@ pub(crate) fn room_lately() -> bool {
 /// and 94 gives the textures about that much back.
 ///
 /// Unless that switch is set the line is [`line_for`] the budget instead.
+/// With `VICTORY_MIP_CAP=1`, when the card has no room for textures,
+/// cap uploads to smaller mip levels instead of retrying full-resolution mips.
+pub(crate) fn mip_cap_on() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| std::env::var("VICTORY_MIP_CAP").ok().is_some_and(|v| v == "1"))
+}
+
 #[cfg(windows)]
 pub(crate) fn room_percent() -> u64 {
     static PERCENT: std::sync::OnceLock<u64> = std::sync::OnceLock::new();

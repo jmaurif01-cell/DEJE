@@ -3175,9 +3175,15 @@ impl State {
         // 1.6-2.2 s of each of the world's first twenty frames (run 20).
         // The rest waits for the next frames, as it does past the bytes.
         static SPAN_MS: std::sync::OnceLock<u64> = std::sync::OnceLock::new();
-        let span = std::time::Duration::from_millis(*SPAN_MS.get_or_init(|| {
-            std::env::var("VICTORY_TEXTURE_STAGE_MS").ok().and_then(|v| v.trim().parse().ok()).unwrap_or(250)
-        }));
+        let upload_budget = std::env::var("VICTORY_UPLOAD_BUDGET").ok().is_some_and(|v| v == "1");
+        let span = if upload_budget {
+            std::time::Duration::from_millis(12)
+        } else {
+            std::time::Duration::from_millis(*SPAN_MS.get_or_init(|| {
+                std::env::var("VICTORY_TEXTURE_STAGE_MS").ok().and_then(|v| v.trim().parse().ok()).unwrap_or(250)
+            }))
+        };
+        let per_frame = if upload_budget { 8 << 20 } else { per_frame };
         // A backlog (a scene's first minutes: 22,000 slots due, 2-3 minutes of black
         // surfaces at 192 MB a frame) gets three times the bytes and the time until it
         // drains; `VICTORY_TEXTURE_CATCHUP=0` keeps the plain budget.

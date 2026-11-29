@@ -27,6 +27,13 @@ pub(super) fn own() -> bool {
     *ON.get_or_init(|| std::env::var_os("VICTORY_SEND_OWN").is_none_or(|v| v != "0"))
 }
 
+/// With `VICTORY_DIRECT_UPLOAD=1`, bypass intermediate staging copies and
+/// upload directly into persistent upload rings.
+pub(crate) fn direct_upload_on() -> bool {
+    static ON: OnceLock<bool> = OnceLock::new();
+    *ON.get_or_init(|| std::env::var("VICTORY_DIRECT_UPLOAD").ok().is_some_and(|v| v == "1"))
+}
+
 /// Runs up to this many bytes go as pairs.
 const SHORT: usize = 256;
 
@@ -120,7 +127,9 @@ static SPARE: Mutex<Vec<Memory>> = Mutex::new(Vec::new());
 
 /// At most this much is kept (of the card's memory, with [`on_card`]).
 fn kept() -> u64 {
-    if on_card() { 256 << 20 } else { 768 << 20 }
+    if std::env::var("VICTORY_TRIM_SCRATCH").ok().is_some_and(|v| v == "1") {
+        64 << 20
+    } else if on_card() { 256 << 20 } else { 768 << 20 }
 }
 
 /// Whether the memory lies in the card's memory, written by the CPU through

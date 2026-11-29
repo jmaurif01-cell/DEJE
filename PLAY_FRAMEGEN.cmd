@@ -4,6 +4,20 @@ rem   PLAY_FRAMEGEN.cmd          menu
 rem   PLAY_FRAMEGEN.cmd 1..6     start that mode directly
 rem   PLAY_FRAMEGEN.cmd check    only show paths and what is ready
 setlocal
+set "PATH=%LOCALAPPDATA%\Microsoft\WinGet\Packages\BrechtSanders.WinLibs.POSIX.UCRT_Microsoft.Winget.Source_8wekyb3d8bbwe\mingw64\bin;%USERPROFILE%\.cargo\bin;%PATH%"
+set "VICTORY_BUFFER_PRIORITY=1"
+set "VICTORY_DIRTY_HASH_ONLY=1"
+set "VICTORY_DIRECT_UPLOAD=1"
+set "VICTORY_LAZY_BUFFERS=1"
+set "VICTORY_AUTO_FG_FALLBACK=1"
+set "VICTORY_MIP_CAP=1"
+set "VICTORY_UPLOAD_BUDGET=1"
+set "VICTORY_TRIM_SCRATCH=1"
+set "VICTORY_PARALLEL_PREPARE=1"
+set "VICTORY_ZERO_COPY_BUFFERS=1"
+set "VICTORY_FAST_HEAP_SYNC=1"
+set "VICTORY_FAST_IO=1"
+set "VICTORY_CARD_BUFFERS_MIN_KB=1024"
 set "PS1=%~dp0scripts\play-gta6-framegen.ps1"
 set "PSH=powershell"
 where pwsh >nul 2>nul && set "PSH=pwsh"

@@ -1624,8 +1624,19 @@ pub(crate) struct Presenting {
 /// generation, the frame's latency markers, constants and tags, and whether
 /// frame generation runs on it (it does when an upscaling was submitted
 /// since the last present).
+pub(crate) fn auto_fg_fallback() -> bool {
+    static ON: OnceLock<bool> = OnceLock::new();
+    *ON.get_or_init(|| std::env::var("VICTORY_AUTO_FG_FALLBACK").ok().is_some_and(|v| v == "1"))
+}
+
 pub(crate) fn present_begins(frame: u64, planes: Planes<'_>) -> Option<Presenting> {
     if !FG_READY.load(Acquire) || !SWAP_CHAIN_PROXIED.load(Acquire) {
+        return None;
+    }
+    static LAST_TIME: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+    let now = crate::host::now_ms();
+    let prev = LAST_TIME.swap(now, Relaxed);
+    if auto_fg_fallback() && prev > 0 && now.saturating_sub(prev) > 100 {
         return None;
     }
     // The tagged textures' states are those the submissions before this

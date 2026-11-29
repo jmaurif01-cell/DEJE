@@ -137,6 +137,18 @@ foreach ($k in $menu.Keys) {
     if ($menu[$k]) { $settings[$k] = $menu[$k] } else { $settings.Remove($k) }
 }
 foreach ($k in $More.Keys) { $settings[$k] = $More[$k] }
+if (-not $settings.VICTORY_BUFFER_PRIORITY) { $settings.VICTORY_BUFFER_PRIORITY = '1' }
+if (-not $settings.VICTORY_DIRTY_HASH_ONLY) { $settings.VICTORY_DIRTY_HASH_ONLY = '1' }
+if (-not $settings.VICTORY_DIRECT_UPLOAD) { $settings.VICTORY_DIRECT_UPLOAD = '1' }
+if (-not $settings.VICTORY_LAZY_BUFFERS) { $settings.VICTORY_LAZY_BUFFERS = '1' }
+if (-not $settings.VICTORY_AUTO_FG_FALLBACK) { $settings.VICTORY_AUTO_FG_FALLBACK = '1' }
+if (-not $settings.VICTORY_MIP_CAP) { $settings.VICTORY_MIP_CAP = '1' }
+if (-not $settings.VICTORY_UPLOAD_BUDGET) { $settings.VICTORY_UPLOAD_BUDGET = '1' }
+if (-not $settings.VICTORY_TRIM_SCRATCH) { $settings.VICTORY_TRIM_SCRATCH = '1' }
+if (-not $settings.VICTORY_PARALLEL_PREPARE) { $settings.VICTORY_PARALLEL_PREPARE = '1' }
+if (-not $settings.VICTORY_ZERO_COPY_BUFFERS) { $settings.VICTORY_ZERO_COPY_BUFFERS = '1' }
+if (-not $settings.VICTORY_FAST_HEAP_SYNC) { $settings.VICTORY_FAST_HEAP_SYNC = '1' }
+if (-not $settings.VICTORY_FAST_IO) { $settings.VICTORY_FAST_IO = '1' }
 $console = if ($SeriesS) { 'series-s' } else { 'series-x' }
 # For the menu: what it shows as the current choices, where it saves, and how it starts the game again
 # (-More is not carried over a restart from the menu).
