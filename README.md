@@ -88,6 +88,17 @@ maximum performance
 **List of things added:**
 
 >(List not made yet but the changes work)
+1. **Memory priority with frame generation.** Reserve the on-card copies of the game's buffers first (~850 MB) and shrink the texture pool instead of the other way around.
+2. **Less hashing.** Skip hashing anything the write watch reports as unchanged, and cut the ~177 hash passes per frame.
+3. **Fewer intermediate copies.** Use a persistent upload ring with a single PC-to-GPU copy per piece.
+4. **Lazy copies.** Don't mirror in RAM, or read back, data that only the GPU writes. Review the buffer size threshold.
+5. **Per-frame upload budget.** Cap the MB and milliseconds spent refreshing textures each frame, with a queue prioritized by proximity and mip level.
+6. **Cap the top mip level** when there is no room, and evict by LRU, instead of retrying endlessly.
+7. **Overlap work.** Prepare frame N+1 while the GPU executes frame N, and keep 2 threads free.
+8. **Smaller RAM footprint.** Add caps and release logic for `buffer_mirror`, `texture_staging` and `spare_scratch`.
+9. **Auto-disable frame generation** when the real frame time exceeds 100 ms.
+
+(There are 3 other additions for performance not mentioned here)
 
 ## Where it stands
 
