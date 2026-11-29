@@ -1,18 +1,7 @@
-# VIctory on NVIDIA
+# DEJE a fork of VIctory on NVIDIA
 
-> **Reporting a problem?** Please attach **both** logs from the run that went
-> wrong. Without them we can only guess. Paste `%LOCALAPPDATA%` into the address
-> bar of File Explorer to get there.
->
-> 1. **The play log**, in `%LOCALAPPDATA%\victory\logs\`: the newest
->    `victory-nvidia-play-<date>-<time>-<number>.log` (from `victory.exe`) or
->    `victory-nvidia-<date>-<time>.log` (from the script launcher). The window
->    shows its path at the start, on the line `Log: ...`.
-> 2. **The crash log**: `%LOCALAPPDATA%\VIctory\data\7952987A\crashes.log`, and,
->    if there is one from that run, the newest `victory-<date>-<time>-<number>.crash.log`
->    in `%LOCALAPPDATA%\VIctory\data\7952987A\temp\`.
->
-> Also say which GPU, Windows version (10 or 11) and release you used.
+>With this project I managed to get ~6fps on 16gbs of ram and a weak cpu
+>If you got better pc specs than this: "Rtx5060 Ryzen 5 5500 16gbs ddr4" Then you should try this. (CPU and RAM are the bottlenecks)
 
 ## Frame generation: what your card supports
 
